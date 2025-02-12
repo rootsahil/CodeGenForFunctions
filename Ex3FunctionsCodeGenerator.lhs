@@ -19,9 +19,10 @@ Part (1): translate function declaration
 
 Part (2): saving registers
 
-> saveRegs regsInUse
+> saveRegs regsNotInUse
 >  = map (\r -> Mov (Reg r) Push) regsInUse
-
+>  where 
+>       regsInUse = allRegs \\ regsNotInUse
 
 Part (3): translate expression (ie function body, perhaps including
 function calls)
@@ -48,13 +49,12 @@ function calls)
 >        [Sub (Reg r2) (Reg r1)]
 >
 > transExp (Apply fname e) regs@(r:rs) = 
->   let regsInUse = allRegs \\ regs in
->   saveRegs regsInUse ++
+>   saveRegs regs ++
 >   transExp e regs ++ 
 >   [Mov (Reg r) (Reg paramReg)] ++
 >   [Jsr fname] ++
 >   [Mov (Reg resultReg) (Reg r)] ++   
->   restoreRegs regsInUse
+>   restoreRegs regs
 >
 > weight :: Exp -> Int
 > weight (Const _) = 1
@@ -63,6 +63,7 @@ function calls)
 > weight (Minus e1 e2) = max (weight e1) (weight e2) + 1
 > weight (Apply _ e) = weight e 
 >
-> restoreRegs regsInUse
+> restoreRegs regsNotInUse
 >  = foldr (\r acc -> acc ++ [Mov Pop (Reg r)]) [] regsInUse
-
+>   where
+>       regsInUse = allRegs \\ regsNotInUse
